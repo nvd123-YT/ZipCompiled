@@ -4904,18 +4904,16 @@ impl Hardware {
         let input_kind = Kind::Color(t.input_format);
         let output_kind = Kind::Color(t.output_format);
         let output_size = (t.output_width, t.output_height);
-        // a tiled output of part of a tile goes to the CPU, which leaves out
-        // the pixels the layout puts past its end, as draws do
+        // a tiled output of part of a tile goes to the CPU, which leaves out the pixels the layout puts past its end, like draws do
         let whole = t.output_width.is_multiple_of(8) && t.output_height.is_multiple_of(8);
-        // flipped, an input shorter than the output fills the output's last
-        // rows, which the CPU puts where they go
+        // flipped, an input shorter than the output fills the output's last rows, the CPU puts those where they go
         let short = t.flip && t.copy.1 < t.output_height;
         if t.copy.0 == 0 || t.copy.1 == 0 || (t.output_tiled && !whole) || short {
             return Ok(false);
         }
-        // the input rows read, from the first, which can start some rows into
-        // a buffer the GPU holds, titles draw both screens into one, a tiled
-        // buffer a row of tiles at a time
+        // the input rows read, from the first,
+        // which can start some rows into a buffer the GPU holds (titles draw both screens into one),
+        // a tiled buffer a row of tiles at a time
         let tiled = !t.input_linear;
         let rows = t.copy.1 * t.scale.1;
         let step = if tiled { 8 } else { 1 };
@@ -4934,10 +4932,10 @@ impl Hardware {
         else {
             return Ok(false);
         };
-        // rows read where the output goes, the CPU does in order. the rest
-        // of the input's buffer can be under the output, Monster Hunter 3
-        // Ultimate puts the bottom screen right before the rows it reads, and
-        // the output drawn over them is the overdrawn below
+        // rows read where the output goes, the CPU does in order
+        // the rest of the input's buffer can be under the output,
+        // Monster Hunter 3 Ultimate puts the bottom screen right b4 the rows it reads,
+        // and the output drawn over them is the overdrawn below
         let row_bytes = (input_size.0 * input_kind.bytes()) as u64;
         let read_start = addr as u64 + row as u64 * row_bytes;
         let read_end = read_start + rows as u64 * row_bytes;
@@ -4948,17 +4946,22 @@ impl Hardware {
         self.begin()?;
         // a flush looking one of them up drops what the other had checked
         let (source, target) = loop {
-            // the rows it reads, what is drawn over the rest stays on the GPU
+            // the rows it reads, what's drawn over the rest stays on the GPU
             let source = self.surface_rows(memory, addr, input_size, input_kind, tiled, Some((row, row + rows)))?;
             let target = self.surface(memory, t.output, output_size, output_kind, t.output_tiled)?;
             if self.surfaces[source].checked && self.surfaces[target].checked {
                 break (source, target);
             }
         };
-        // drawn scaled, every size and row is that many times more, and the
-        // pixels averaged stay as many
+        // drawn scaled, every size and row is that many times more, and the pixels averaged stay as many
         let n = self.scale as i32;
-        let constants: [i32; 11] = [
+        // a tiled output made smaller is a texture to be blurred (Ultra Moon's bloom), its texels come out as the console's,
+        // drawn scaled the bloom would keep all the detail and show copies of what glows instead of a glow
+        let footprint = match self.scale > 1 && t.output_tiled && (t.scale.0 > 1 || t.scale.1 > 1) {
+            true => n,
+            false => 0,
+        };
+        let constants: [i32; 12] = [
             t.copy.0 as i32 * n,
             t.copy.1 as i32 * n,
             // a flip turns the rows read over, not the whole input
@@ -4971,9 +4974,9 @@ impl Hardware {
             format_index(t.output_format),
             row as i32 * n,
             input_size.1 as i32 * n,
+            footprint,
         ];
-        // and in between, from the input's twin into the output's, which
-        // holds what the output did before
+        // and in between, from the input's twin into the output's, which holds what the output did b4
         let twinned = self.twins && (self.surfaces[source].twinned || self.surfaces[target].twinned);
         let twinned = twinned
             && match self.make_twin(target) {
@@ -4995,8 +4998,7 @@ impl Hardware {
         self.surfaces[target].guard_writes(memory);
         self.overdrawn(target, (0, self.surfaces[target].height), None);
         self.capture(target)?;
-        // turned upright for showing at any scale, at the console's own too
-        // that beats the CPU waiting for the GPU and decoding the buffer
+        // turned upright for showing at any scale, at the console's own too, that beats the CPU waiting for the GPU and decoding the buffer
         self.capture_screen(target)?;
         if twinned && self.direct {
             self.upright_image(target, true)?;
@@ -5007,7 +5009,7 @@ impl Hardware {
 
     /// records the transfer shader going over size pixels, from one image
     /// to another, as the constants say.
-    fn dispatch_transfer(&mut self, (source, target): (vk::ImageView, vk::ImageView), constants: [i32; 11], size: (u32, u32)) -> Result<(), String> {
+    fn dispatch_transfer(&mut self, (source, target): (vk::ImageView, vk::ImageView), constants: [i32; 12], size: (u32, u32)) -> Result<(), String> {
         self.mark(Work::Transfer, false);
         let (layout, pipeline) = self.transfer_pipeline()?;
         self.end_rendering();
@@ -5023,12 +5025,11 @@ impl Hardware {
                 .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
                 .image_info(&infos[1]),
         ];
-        let mut bytes = [0u8; 44];
+        let mut bytes = [0u8; 48];
         for (bytes, constant) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(constants) {
             *bytes = constant.to_le_bytes();
         }
-        // SAFETY: recording, outside rendering, on images in the general
-        // layout made for storage
+        // safe bc we're recording, outside rendering, on images in the general layout made for storage
         unsafe {
             self.device.cmd_bind_pipeline(self.commands, vk::PipelineBindPoint::COMPUTE, pipeline);
             self.push.cmd_push_descriptor_set(self.commands, vk::PipelineBindPoint::COMPUTE, layout, 0, &writes);
@@ -5202,7 +5203,7 @@ impl Hardware {
             let n = self.scale;
             let (width, height) = ((texture.width * n) as i32, (rows * n) as i32);
             let (row, source_height) = ((row * n) as i32, (self.surfaces[source].height * n) as i32);
-            let constants = [width, height, height, height, 1, 1, 1, format, format, row, source_height];
+            let constants = [width, height, height, height, 1, 1, 1, format, format, row, source_height, 0];
             let from = self.surface_view(source, twin);
             self.dispatch_transfer((from, view), constants, (texture.width * n, rows * n))?;
         }
@@ -5649,7 +5650,7 @@ impl Hardware {
     fn transfer_pipeline(&mut self) -> Result<(vk::PipelineLayout, vk::Pipeline), String> {
         if self.transfer.is_none() {
             let images = [vk::DescriptorType::STORAGE_IMAGE; 2];
-            self.transfer = Some(self.compute(TRANSFER_SPIRV, &images, 11 * 4)?);
+            self.transfer = Some(self.compute(TRANSFER_SPIRV, &images, 12 * 4)?);
         }
         let transfer = self.transfer.as_ref().expect("made above");
         Ok((transfer.layout, transfer.pipeline))

@@ -1,6 +1,6 @@
 # Chibi-Robo! Zip Lash Recompiled
 
-**Version 1.0.0**
+**Version 1.1**
 
 A dedicated Nintendo 3DS desktop build for **Chibi-Robo! Zip Lash**, based on Zakuro and 3dsrecomp.
 

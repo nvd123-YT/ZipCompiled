@@ -21,13 +21,12 @@ use crate::{GuestMemory, Pacing, System, HISTORY_LENGTH};
 
 const MAGIC: &[u8; 8] = b"ZAKUROST";
 /// what a state holds changes from one version to the next.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = "1.1";
 
 /// Save-state compatibility is independent of the application binary version.
-/// 1.0.1 appends defaulted service-state fields and keeps the old serialized
-/// prefix unchanged, so 1.0.0 states remain readable.
+/// Version 1.1 keeps the 1.0 serialized layout unchanged.
 fn supports_state_version(saved: &str, current: &str) -> bool {
-    saved == current || matches!((saved, current), ("1.0.0", "1.0.1"))
+    saved == current || matches!((saved, current), ("1.0.0" | "1.0.1", "1.1"))
 }
 
 /// everything but memory, as it is written.
@@ -367,9 +366,10 @@ mod version_tests {
 
     #[test]
     fn one_point_one_accepts_compatible_one_point_zero_states() {
-        assert!(supports_state_version("1.0.0", "1.0.1"));
-        assert!(supports_state_version("1.0.1", "1.0.1"));
-        assert!(!supports_state_version("1.0.0", "1.1.0"));
-        assert!(!supports_state_version("1.0.2", "1.0.1"));
+        assert!(supports_state_version("1.0.0", "1.1"));
+        assert!(supports_state_version("1.0.1", "1.1"));
+        assert!(supports_state_version("1.1", "1.1"));
+        assert!(!supports_state_version("1.0.2", "1.1"));
+        assert!(!supports_state_version("1.0.0", "1.2"));
     }
 }

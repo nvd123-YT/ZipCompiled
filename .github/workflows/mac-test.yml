@@ -20,6 +20,8 @@ jobs:
         run: |
           version="$VERSION"
           if [ "$version" = "main" ]; then version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"; fi
+          version="${version#v}"
+          version="${version%.0}"
           sh packaging/macos-app.sh "target/release/chibi-robo-zip-lash" "$version" "chibi-robo-zip-lash-macos-arm64.dmg"
           mkdir -p mounted
           hdiutil attach "chibi-robo-zip-lash-macos-arm64.dmg" -nobrowse -readonly -mountpoint mounted
