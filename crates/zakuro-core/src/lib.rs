@@ -1456,6 +1456,11 @@ impl System {
         self.read_screen_at(screen, false)
     }
 
+    /// reads the right eye of the top screen from the completed scanout buffer.
+    pub fn read_right_eye(&mut self) -> Option<Vec<u8>> {
+        self.draws_in_3d().then(|| self.read_screen_at(zakuro_common::Screen::Top, true))
+    }
+
     /// the same, the top screen's picture for the right eye when right.
     fn read_screen_at(&mut self, screen: zakuro_common::Screen, right: bool) -> Vec<u8> {
         let index = match screen {
@@ -1516,6 +1521,18 @@ impl System {
         if self.gpu.interpolates() {
             line += &format!(" | in between {}", self.pacing.shown);
         }
+        let top = self.gpu.framebuffers[0];
+        let bottom = self.gpu.framebuffers[1];
+        line += &format!(
+            " | LCD {} | FB T:{:08X}/{:03X}/{} B:{:08X}/{:03X}/{}",
+            if self.lcd_force_black { "black" } else { "on" },
+            top.address_left(),
+            top.format,
+            top.stride,
+            bottom.address_left(),
+            bottom.format,
+            bottom.stride,
+        );
         if let Some(library) = &self.recompiled {
             // the fallbacks ran inside recompiled code, which counted them
             let interpreted = self.interpreted_instructions + library.fallbacks();

@@ -2606,21 +2606,19 @@ fn download_play_view(guest: &zakuro_core::download_play::Guest, members: &[zaku
 /// the renderer's device and the GPU drew what the screen shows, else its
 /// pixels.
 fn shown(system: &mut System, screen: Screen) -> (zakuro_core::Screen, Option<GpuScreen>) {
-    if let Some(gpu) = system.gpu_screen(screen) {
-        let scale = system.gpu.scale();
-        return ((std::sync::Arc::new(Vec::new()), screen.width() * scale, screen.height() * scale), Some(gpu));
-    }
-    (system.read_screen_scaled(screen), None)
+    // This title-specific build reads the completed 3DS scanout buffer back
+    // before presenting it. Keeping the renderer's same-device Vulkan image
+    // out of the presenter avoids showing a stale/empty upright image when a
+    // game builds its screens through display transfers.
+    let pixels = system.read_screen(screen);
+    ((std::sync::Arc::new(pixels), screen.width(), screen.height()), None)
 }
 
-/// the top screen's picture for the right eye, as shown gives the screens,
-/// when the game draws in 3D.
+/// the top screen's picture for the right eye, read from the completed
+/// framebuffer just like the left eye.
 fn shown_right(system: &mut System) -> Option<(zakuro_core::Screen, Option<GpuScreen>)> {
-    if let Some(gpu) = system.gpu_right_eye() {
-        let scale = system.gpu.scale();
-        return Some(((std::sync::Arc::new(Vec::new()), Screen::Top.width() * scale, Screen::Top.height() * scale), Some(gpu)));
-    }
-    system.read_right_eye_scaled().map(|screen| (screen, None))
+    let pixels = system.read_right_eye()?;
+    Some(((std::sync::Arc::new(pixels), Screen::Top.width(), Screen::Top.height()), None))
 }
 
 /// keeps the renderer kind referenced even when a backend feature is off.
