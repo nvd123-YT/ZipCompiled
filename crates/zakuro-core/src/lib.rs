@@ -1461,6 +1461,52 @@ impl System {
         self.draws_in_3d().then(|| self.read_screen_at(zakuro_common::Screen::Top, true))
     }
 
+    /// a diagnostic snapshot of the actual LCD scanout buffers. This reads
+    /// the GPU's writes back so a black result can be separated from a
+    /// presenter that is showing the wrong image.
+    pub fn display_diagnostic(&mut self) -> String {
+        let top_config = self.gpu.framebuffers[0];
+        let bottom_config = self.gpu.framebuffers[1];
+        let top = self.read_screen(zakuro_common::Screen::Top);
+        let bottom = self.read_screen(zakuro_common::Screen::Bottom);
+
+        let summarize = |pixels: &[u8], width: u32, height: u32| {
+            let mut visible = 0usize;
+            let mut hash = 0xcbf29ce484222325u64;
+            for pixel in pixels.chunks_exact(4) {
+                if pixel[0] > 8 || pixel[1] > 8 || pixel[2] > 8 {
+                    visible += 1;
+                }
+                for byte in pixel {
+                    hash ^= *byte as u64;
+                    hash = hash.wrapping_mul(0x100000001b3);
+                }
+            }
+            let center = ((height / 2 * width + width / 2) * 4) as usize;
+            let center = pixels.get(center..center + 4).unwrap_or(&[]);
+            let center = center.iter().map(|byte| format!("{byte:02X}")).collect::<Vec<_>>().join("");
+            format!("{visible}/{} lit, hash {hash:016X}, center {center}", width * height)
+        };
+
+        format!(
+            "LCD={} GPU={} scale={} recompiled={} FB top={:08X}/{:03X}/{} right={:08X}, {}; bottom={:08X}/{:03X}/{} right={:08X}, {}",
+            if self.lcd_force_black { "black" } else { "on" },
+            self.gpu.draws_on_gpu(),
+            self.gpu.scale(),
+            self.recompiled.is_some(),
+            top_config.address_left(),
+            top_config.format,
+            top_config.stride,
+            top_config.address_right(),
+            summarize(&top, zakuro_common::Screen::Top.width(), zakuro_common::Screen::Top.height()),
+            bottom_config.address_left(),
+            bottom_config.format,
+            bottom_config.stride,
+            bottom_config.address_right(),
+            summarize(&bottom, zakuro_common::Screen::Bottom.width(), zakuro_common::Screen::Bottom.height()),
+        )
+    }
+
     /// the same, the top screen's picture for the right eye when right.
     fn read_screen_at(&mut self, screen: zakuro_common::Screen, right: bool) -> Vec<u8> {
         let index = match screen {
