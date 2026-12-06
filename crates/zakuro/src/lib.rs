@@ -2539,6 +2539,17 @@ impl App {
             None => (blank(Screen::Top), blank(Screen::Bottom), None),
         };
         let right = right.unwrap_or_else(|| blank(Screen::Top));
+        let sources = (top.1.is_some(), bottom.1.is_some(), right.1.is_some());
+        if let Some(game) = &mut self.game {
+            let frame = game.system.frames;
+            if frame <= 3 || frame.is_multiple_of(120) {
+                let scanout = game.system.display_diagnostic();
+                log::info!(
+                    "display diagnostic frame {frame}: presenter GPU images top={} bottom={} right={}; {scanout}",
+                    sources.0, sources.1, sources.2
+                );
+            }
+        }
         let Some(backend) = &mut self.backend else { return };
         let (((top, top_width, top_height), top_gpu), ((bottom, bottom_width, bottom_height), bottom_gpu)) = (top, bottom);
         let ((right, right_width, right_height), right_gpu) = right;
