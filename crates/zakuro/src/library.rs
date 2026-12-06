@@ -533,7 +533,7 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("zakuro-library-addons-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
-        let game = 0x0004_0000_0003_0800u64;
+        let game = 0x0004_0000_0016_3000u64;
         let update = |version: u16| cia(game | 0x000E_0000_0000, version, &[(0, Some(&ncch(game | 0x000E_0000_0000, Some(&[2; 8]), &[])))]);
         std::fs::write(folder.join("game.cxi"), ncch(game, Some(&[1; 8]), &[])).unwrap();
         std::fs::write(folder.join("old.cia"), update(0x0400)).unwrap();
@@ -543,7 +543,7 @@ mod tests {
         let orphan = 0x0004_000E_0000_0001u64;
         std::fs::write(folder.join("orphan.cia"), cia(orphan, 1, &[(0, Some(&ncch(orphan, Some(&[3; 8]), &[])))])).unwrap();
         // Download Play children, the game's and one of a game not there
-        let child = 0x0004_0001_0003_0800u64;
+        let child = 0x0004_0001_0016_3000u64;
         std::fs::write(folder.join("child.cia"), cia(child, 0, &[(0, Some(&ncch(child, Some(&[4; 8]), &[])))])).unwrap();
         let stray = 0x0004_0001_0000_0002u64;
         std::fs::write(folder.join("stray.cia"), cia(stray, 0, &[(0, Some(&ncch(stray, Some(&[5; 8]), &[])))])).unwrap();
