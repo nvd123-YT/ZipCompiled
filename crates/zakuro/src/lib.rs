@@ -92,7 +92,7 @@ pub fn run_with(linked: Option<Linked>, overlay: Option<Box<dyn GameOverlay>>) {
     let options = match cli::parse() {
         Ok(options) => options,
         Err(message) => {
-            eprintln!("Mario Kart 7: {message}");
+            eprintln!("Chibi-Robo! Zip Lash: {message}");
             std::process::exit(2);
         }
     };
@@ -106,7 +106,7 @@ pub fn run_with(linked: Option<Linked>, overlay: Option<Box<dyn GameOverlay>>) {
         match recompile::prepare(rom, data_dir.as_deref()) {
             Ok(()) => std::process::exit(0),
             Err(error) => {
-                eprintln!("Mario Kart 7: {error}");
+                eprintln!("Chibi-Robo! Zip Lash: {error}");
                 std::process::exit(1);
             }
         }
@@ -215,7 +215,7 @@ pub fn run_with(linked: Option<Linked>, overlay: Option<Box<dyn GameOverlay>>) {
     let event_loop = EventLoop::new().expect("create an event loop");
     event_loop.set_control_flow(ControlFlow::Poll);
     if let Err(error) = event_loop.run_app(&mut app) {
-        eprintln!("Mario Kart 7: {error}");
+        eprintln!("Chibi-Robo! Zip Lash: {error}");
     }
 }
 
@@ -364,7 +364,7 @@ fn default_data_dir() -> Option<PathBuf> {
     } else {
         var("XDG_DATA_HOME").or_else(|| var("HOME").map(|home| home.join(".local/share")))
     };
-    dir.map(|dir| dir.join("mario-kart-7"))
+    dir.map(|dir| dir.join("chibi-robo-zip-lash"))
 }
 
 /// how long ago a state was saved, as a person would say it.
@@ -770,7 +770,7 @@ impl ApplicationHandler for App {
         }
 
         let size = self.window_size();
-        let attributes = Window::default_attributes().with_title("Mario Kart 7").with_inner_size(size);
+        let attributes = Window::default_attributes().with_title("Chibi-Robo! Zip Lash").with_inner_size(size);
         let renderer = self.options.renderer.unwrap_or(match self.settings.renderer {
             Renderer::Vulkan => RendererKind::Vulkan,
             Renderer::OpenGl => RendererKind::OpenGl,
@@ -804,7 +804,7 @@ impl ApplicationHandler for App {
                 self.start();
             }
             Err(error) => {
-                eprintln!("Mario Kart 7: could not start the {renderer:?} backend: {error}");
+                eprintln!("Chibi-Robo! Zip Lash: could not start the {renderer:?} backend: {error}");
                 event_loop.exit();
             }
         }
@@ -1072,7 +1072,7 @@ impl App {
             self.paused = true;
         } else if let Some(rom) = self.options.rom.clone() {
             if let Err(error) = self.play(Path::new(&rom)) {
-                eprintln!("Mario Kart 7 Recomp: {error}");
+                eprintln!("Chibi-Robo! Zip Lash Recompiled: {error}");
                 std::process::exit(1);
             }
         }
@@ -1100,7 +1100,7 @@ impl App {
         let known = self.library.games.iter().find(|game| game.path == path && game.problem.is_none()).map(|game| game.program_id);
         let program_id = known.or_else(|| Some(zakuro_fs::Title::load(path).ok()?.program_id()));
         if program_id.is_some_and(|id| !library::supports_game(id)) {
-            return Err("This build only supports Mario Kart 7 (Japan, Europe, USA, Korea and Taiwan releases).".to_owned());
+            return Err("This build only supports Chibi-Robo! Zip Lash (Japan, Europe, USA, Korea and Taiwan releases).".to_owned());
         }
         self.active = self.settings.for_game(program_id);
         let started = self.start_game(path);
@@ -1146,23 +1146,8 @@ impl App {
         };
         let system = loader::load(path, config).map_err(|error| format!("could not open {}, {error}", path.display()))?;
         let outdated = system.recompiled.as_ref().is_some_and(|code| code.outdated());
-        let character_pack_count = self.data_dir.as_deref()
-            .map(zakuro_core::mods::managed_chpacks)
-            .unwrap_or_default()
-            .len();
-        let ctgp_plugin_available = self.data_dir.as_deref()
-            .is_some_and(zakuro_core::mods::ctgp_plugin_available);
-        let plugin_load_note = if character_pack_count > 0 && !ctgp_plugin_available {
-            Some("CTGP-7 character packs are installed, but CTGP-7.3gx is missing from the application's guest SD-card folder. The packs will not appear until the complete CTGP-7 resources are installed.".to_owned())
-        } else if character_pack_count > 0 && !system.config.plugins_3gx_enabled {
-            Some("CTGP-7 character packs are installed, but 3GX plugin loading is disabled. Enable it in Compatibility settings and restart Mario Kart 7.".to_owned())
-        } else if let Some(error) = system.services.plgldr.load_error.clone() {
-            Some(format!("3GX plugin loading failed: {error}"))
-        } else if character_pack_count > 0 && !system.services.plgldr.plugin_loaded {
-            Some("CTGP-7 character packs are installed and the plugin file is present, but the 3GX loader did not start it. Check the matching regional v1.2 update and the zakuro.log diagnostics.".to_owned())
-        } else {
-            None
-        };
+        let plugin_load_note = system.services.plgldr.load_error.clone()
+            .map(|error| format!("3GX plugin loading failed: {error}"));
         // the settings ask for the 3D on the GPU, but Vulkan didn't start:
         // only the log said so, while the game ran slowly
         let in_software = system.config.hardware_renderer && !system.gpu.draws_on_gpu();
@@ -1191,7 +1176,7 @@ impl App {
             in_software.then(|| GPU_FALLBACK.to_owned()),
             outdated.then(|| {
                 format!(
-                    "{} was recompiled by an older version of Mario Kart 7 Recomp. Recompile it again from the library to get the newest improvements.",
+                    "{} was recompiled by an older version of Chibi-Robo! Zip Lash Recompiled. Recompile it again from the library to get the newest improvements.",
                     game.name
                 )
             }),
@@ -1592,7 +1577,7 @@ impl App {
             Some(tools) if self.download_compiler && zig::download_size().is_some() && zig::can_download() => return Some(Toolchain::Download(tools)),
             Some(_) if zig::download_size().is_some() && zig::can_download() => self.menus.compiler_offer = Some(games.to_vec()),
             Some(_) if zig::download_size().is_some() => {
-                self.menus.message = Some(format!("Recompiling needs a C compiler, gcc or clang, or curl or wget for Mario Kart 7 Recomp to download one: {error}."));
+                self.menus.message = Some(format!("Recompiling needs a C compiler, gcc or clang, or curl or wget for Chibi-Robo! Zip Lash Recompiled to download one: {error}."));
             }
             _ => self.menus.message = Some(format!("Recompiling needs a C compiler: {error}.")),
         }
@@ -1690,9 +1675,6 @@ impl App {
                 if let Some(game) = self.library.games.iter().find(|game| game.program_id == program_id) {
                     self.menus.mods_game = Some((program_id, game.name.clone()));
                     self.refresh_managed_mods(program_id);
-                    self.refresh_managed_chpacks();
-                    self.load_gamebanana_categories();
-                    self.search_gamebanana_mods(self.menus.gamebanana_search.clone(), self.menus.gamebanana_category, 1);
                 } else {
                     self.menus.message = Some("That game is no longer in the library. Refresh the game list and try again.".into());
                 }
@@ -1710,7 +1692,7 @@ impl App {
             }
             Action::InstallManagedMod(program_id) => {
                 let selected = rfd::FileDialog::new()
-                    .set_title("Select an extracted Mario Kart 7 LayeredFS mod folder")
+                    .set_title("Select an extracted Chibi-Robo! Zip Lash LayeredFS mod folder")
                     .pick_folder();
                 if let Some(source) = selected {
                     let result = self.data_dir.as_deref()
@@ -1727,7 +1709,7 @@ impl App {
             }
             Action::InstallManagedModArchive(program_id) => {
                 let selected = rfd::FileDialog::new()
-                    .set_title("Select a Mario Kart 7 LayeredFS mod ZIP")
+                    .set_title("Select a Chibi-Robo! Zip Lash LayeredFS mod ZIP")
                     .add_filter("LayeredFS mod archive", &["zip"])
                     .pick_file();
                 if let Some(archive) = selected {
@@ -1816,7 +1798,7 @@ impl App {
                 } else {
                     self.settings.plugins_3gx_enabled = true;
                     self.settings.save();
-                    self.menus.toast = Some(("Enabled 3GX plugin loading for CTGP-7. Restart Mario Kart 7 to load its character packs.".into(), Instant::now()));
+                    self.menus.toast = Some(("Enabled 3GX plugin loading for CTGP-7. Restart Chibi-Robo! Zip Lash to load its character packs.".into(), Instant::now()));
                 }
             }
             Action::OpenCtgpChpackFolder => {
@@ -1914,7 +1896,7 @@ impl App {
                         let folder = game_save_data_dir(data_dir, program_id);
                         match std::fs::create_dir_all(&folder) {
                             Ok(()) => show_folder(&folder),
-                            Err(error) => self.menus.message = Some(format!("Mario Kart 7's save-data folder can't be opened: {error}")),
+                            Err(error) => self.menus.message = Some(format!("Chibi-Robo! Zip Lash's save-data folder can't be opened: {error}")),
                         }
                     }
                     None => self.menus.message = Some("The application data folder isn't available on this system.".to_owned()),
@@ -1926,7 +1908,7 @@ impl App {
                         let folder = game_state_dir(data_dir, program_id);
                         match std::fs::create_dir_all(&folder) {
                             Ok(()) => show_folder(&folder),
-                            Err(error) => self.menus.message = Some(format!("Mario Kart 7's save-state folder can't be opened: {error}")),
+                            Err(error) => self.menus.message = Some(format!("Chibi-Robo! Zip Lash's save-state folder can't be opened: {error}")),
                         }
                     }
                     None => self.menus.message = Some("The application data folder isn't available on this system.".to_owned()),
@@ -1938,7 +1920,7 @@ impl App {
                         let folder = game_state_dir(data_dir, program_id).join("backups");
                         match std::fs::create_dir_all(&folder) {
                             Ok(()) => show_folder(&folder),
-                            Err(error) => self.menus.message = Some(format!("Mario Kart 7's save-backup folder can't be opened: {error}")),
+                            Err(error) => self.menus.message = Some(format!("Chibi-Robo! Zip Lash's save-backup folder can't be opened: {error}")),
                         }
                     }
                     None => self.menus.message = Some("The application data folder isn't available on this system.".to_owned()),
@@ -2157,8 +2139,8 @@ impl App {
             }
             if let Some(window) = &self.window {
                 let title = match &self.game {
-                    Some(game) => format!("Mario Kart 7 Recomp - {} - {}", game.name, game.system.status_line()),
-                    None => "Mario Kart 7 Recomp".to_owned(),
+                    Some(game) => format!("Chibi-Robo! Zip Lash Recompiled - {} - {}", game.name, game.system.status_line()),
+                    None => "Chibi-Robo! Zip Lash Recompiled".to_owned(),
                 };
                 window.set_title(&title);
             }
@@ -2522,25 +2504,7 @@ impl App {
             actions.extend(menus.settings(ui.ctx(), settings, own));
             actions.extend(menus.game_settings(ui.ctx(), settings));
             if show_mod_manager {
-                actions.extend(menus.mods(
-                    ui.ctx(),
-                    &managed_mods,
-                    &managed_chpacks,
-                    &installed_gamebanana_ids,
-                    &gamebanana_categories,
-                    gamebanana_categories_loading,
-                    &gamebanana_feed,
-                    gamebanana_feed_total,
-                    gamebanana_feed_per_page,
-                    gamebanana_feed_page,
-                    gamebanana_feed_loading,
-                    gamebanana_feed_error.as_deref(),
-                    gamebanana_installing,
-                    mods_globally_enabled,
-                    plugins_enabled,
-                    ctgp_plugin_available,
-                    manual_mod_count,
-                ));
+                actions.extend(menus.mods(ui.ctx(), &managed_mods, mods_globally_enabled, manual_mod_count));
             }
             if menus.multiplayer_open {
                 actions.extend(menus.multiplayer(ui.ctx(), settings, room.as_ref()));
@@ -2720,7 +2684,7 @@ mod tests {
 
     #[test]
     fn save_folders_are_scoped_to_the_mario_kart_7_title_id() {
-        let root = Path::new("/appdata/mario-kart-7");
+        let root = Path::new("/appdata/chibi-robo-zip-lash");
         let title_id = 0x0004_0000_0003_0800;
         assert_eq!(
             game_save_data_dir(root, title_id),

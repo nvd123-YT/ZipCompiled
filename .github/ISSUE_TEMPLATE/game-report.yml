@@ -1,60 +1,42 @@
 name: Game report
-description: How a game runs in Zakuro
+description: Report how Chibi-Robo! Zip Lash runs in this build
 labels: ["game report"]
 body:
   - type: input
     id: game
     attributes:
-      label: Game
-      description: The game's name, and its title ID if you know it
+      label: Game and title ID
     validations:
       required: true
   - type: input
     id: region
     attributes:
       label: Region
-      placeholder: USA, EUR, JPN...
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Zakuro version
-      placeholder: v0.2.7
-    validations:
-      required: true
-  - type: dropdown
-    id: recompiled
-    attributes:
-      label: Recompiled
-      description: Whether the game was recompiled from Zakuro's library
-      options:
-        - "Yes"
-        - "No"
+      label: Chibi-Robo! Zip Lash Recompiled version
+      placeholder: v1.0.0
     validations:
       required: true
   - type: dropdown
     id: status
     attributes:
       label: Status
-      options:
-        - Playable
-        - In-game
-        - Intro
-        - Boots
-        - Nothing
+      options: [Playable, In-game, Intro, Boots, Nothing]
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: How far it got and what went wrong, screenshots help
+      description: Include last working screen, symptoms and reproduction steps
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
       label: Log
-      description: What Zakuro printed in the terminal, if anything looked wrong
       render: text

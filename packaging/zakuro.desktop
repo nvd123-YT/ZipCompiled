@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Mario Kart 7 Recompiled
-Comment=Mario Kart 7 Recompiled for desktop
-Exec=mario-kart-7 %f
+Name=Chibi-Robo! Zip Lash Recompiled
+Comment=Chibi-Robo! Zip Lash Recompiled for desktop
+Exec=chibi-robo-zip-lash %f
 Icon=zakuro
 Terminal=false
 Categories=Game;Emulator;

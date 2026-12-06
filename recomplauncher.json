@@ -1,99 +1,54 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "Mario Kart 7 Recompiled",
-  "repo": "nvd123-YT/MK7Recomp",
+  "name": "Chibi-Robo! Zip Lash Recompiled",
+  "repo": "nvd123-YT/ZipCompiled",
   "game": {
     "kind": "iso",
-    "label": "Your own decrypted Mario Kart 7 dump (.3ds, .cci, .cxi or .cia). Japan, Europe, USA, Korea, Taiwan and China releases are supported.",
+    "label": "Your own decrypted Chibi-Robo! Zip Lash Nintendo 3DS dump (.3ds, .cci, .cxi or .cia). Supported regions: Japan, Europe, USA.",
     "dumps": [
       {
         "name": "USA",
         "size": 1073741824,
-        "crc32": "ED9D4190"
-      },
-      {
-        "name": "USA (Rev 1)",
-        "size": 1073741824,
-        "crc32": "7C332CD9"
+        "crc32": "9B1C3ED7"
       },
       {
         "name": "Europe",
         "size": 1073741824,
-        "crc32": "C1DE31D8"
-      },
-      {
-        "name": "Europe (Rev 1)",
-        "size": 1073741824,
-        "crc32": "EB2D7677"
-      },
-      {
-        "name": "Europe (Rev 2)",
-        "size": 1073741824,
-        "crc32": "C6F90629"
-      },
-      {
-        "name": "Japan",
-        "size": 1073741824,
-        "crc32": "C9B8BF28"
-      },
-      {
-        "name": "Japan (Rev 1)",
-        "size": 1073741824,
-        "crc32": "BDFBE04D"
-      },
-      {
-        "name": "Japan (Rev 2)",
-        "size": 1073741824,
-        "crc32": "1A8ED81C"
-      },
-      {
-        "name": "Korea",
-        "size": 1073741824,
-        "crc32": "FC5DEC6D"
-      },
-      {
-        "name": "Taiwan",
-        "size": 1073741824,
-        "crc32": "B0B98E02"
-      },
-      {
-        "name": "China",
-        "size": 1073741824,
-        "crc32": "B3DA3E4D"
+        "crc32": "6AC80004"
       }
     ]
   },
   "start": {
     "program": [
-      "mario-kart-7.exe",
-      "mario-kart-7-linux-x86_64.AppImage",
+      "chibi-robo-zip-lash.exe",
+      "chibi-robo-zip-lash-linux-x86_64.AppImage",
       "AppRun",
-      "mario-kart-7",
-      "Mario Kart 7 Recompiled.app/Contents/MacOS/mario-kart-7"
+      "chibi-robo-zip-lash",
+      "Chibi-Robo! Zip Lash Recompiled.app/Contents/MacOS/chibi-robo-zip-lash"
     ],
     "args": [
       "--game",
       "{game}"
     ],
     "env": {
-      "MARIO_KART_7_SETTINGS_PATH": "{local}/mario-kart-7/settings.toml"
+      "CHIBI_ROBO_ZIP_LASH_SETTINGS_PATH": "{local}/chibi-robo-zip-lash/settings.toml"
     }
   },
   "prepare": {
     "program": [
-      "mario-kart-7.exe",
-      "mario-kart-7-linux-x86_64.AppImage",
+      "chibi-robo-zip-lash.exe",
+      "chibi-robo-zip-lash-linux-x86_64.AppImage",
       "AppRun",
-      "mario-kart-7",
-      "Mario Kart 7 Recompiled.app/Contents/MacOS/mario-kart-7"
+      "chibi-robo-zip-lash",
+      "Chibi-Robo! Zip Lash Recompiled.app/Contents/MacOS/chibi-robo-zip-lash"
     ],
     "args": [
       "--prepare",
       "--game",
       "{game}"
     ],
-    "label": "Recompiling Mario Kart 7's code on your PC"
+    "label": "Recompiling Chibi-Robo! Zip Lash's code on your PC"
   },
   "config": [
     {
@@ -101,7 +56,7 @@
       "format": "toml",
       "file": [
         {
-          "path": "{local}/mario-kart-7/settings.toml"
+          "path": "{local}/chibi-robo-zip-lash/settings.toml"
         }
       ],
       "new": {
@@ -127,143 +82,102 @@
         "mute": "false",
         "mute_music": "false",
         "mute_sound_effects": "false",
-        "show_fps": "false",
-        "network_provider": "\"off\"",
-        "auto_repair_uidhmac": "false"
+        "show_fps": "false"
       }
     }
   ],
   "saves": [
-    "{config}/mario-kart-7/user/savedata",
-    "{config}/mario-kart-7/user/extdata",
-    "{config}/mario-kart-7/user/nand/system-save",
-    "{config}/mario-kart-7/states",
-    "{config}/mario-kart-7/cheats",
-    "{local}/mario-kart-7/user/savedata",
-    "{local}/mario-kart-7/user/extdata",
-    "{local}/mario-kart-7/user/nand/system-save",
-    "{local}/mario-kart-7/states",
-    "{local}/mario-kart-7/cheats",
-    "{home}/Library/Application Support/mario-kart-7/user/savedata",
-    "{home}/Library/Application Support/mario-kart-7/user/extdata",
-    "{home}/Library/Application Support/mario-kart-7/user/nand/system-save",
-    "{home}/Library/Application Support/mario-kart-7/states",
-    "{home}/Library/Application Support/mario-kart-7/cheats",
-    "{local}/mario-kart-7/settings.toml"
+    "{config}/chibi-robo-zip-lash/user/savedata",
+    "{config}/chibi-robo-zip-lash/user/extdata",
+    "{config}/chibi-robo-zip-lash/states",
+    "{config}/chibi-robo-zip-lash/cheats",
+    "{local}/chibi-robo-zip-lash/user/savedata",
+    "{local}/chibi-robo-zip-lash/user/extdata",
+    "{local}/chibi-robo-zip-lash/states",
+    "{local}/chibi-robo-zip-lash/cheats",
+    "{home}/Library/Application Support/chibi-robo-zip-lash/user/savedata",
+    "{home}/Library/Application Support/chibi-robo-zip-lash/user/extdata",
+    "{home}/Library/Application Support/chibi-robo-zip-lash/states",
+    "{home}/Library/Application Support/chibi-robo-zip-lash/cheats",
+    "{local}/chibi-robo-zip-lash/settings.toml"
   ],
   "folders": {
     "saves": [
       {
-        "path": "{config}/mario-kart-7/user/savedata",
+        "path": "{config}/chibi-robo-zip-lash/user/savedata",
         "if": "{config}/mario-kart-7/user/savedata"
       },
       {
-        "path": "{local}/mario-kart-7/user/savedata",
+        "path": "{local}/chibi-robo-zip-lash/user/savedata",
         "if": "{local}/mario-kart-7/user/savedata"
       },
       {
-        "path": "{home}/Library/Application Support/mario-kart-7/user/savedata"
+        "path": "{home}/Library/Application Support/chibi-robo-zip-lash/user/savedata"
       }
     ],
     "logs": [
       {
-        "path": "{config}/mario-kart-7",
+        "path": "{config}/chibi-robo-zip-lash",
         "if": "{config}/mario-kart-7/zakuro.log"
       },
       {
-        "path": "{local}/mario-kart-7",
+        "path": "{local}/chibi-robo-zip-lash",
         "if": "{local}/mario-kart-7/zakuro.log"
       },
       {
-        "path": "{home}/Library/Application Support/mario-kart-7",
+        "path": "{home}/Library/Application Support/chibi-robo-zip-lash",
         "if": "{home}/Library/Application Support/mario-kart-7/zakuro.log"
-      }
-    ],
-    "online_data": [
-      {
-        "path": "{config}/mario-kart-7/sysdata",
-        "if": "{config}/mario-kart-7/sysdata"
-      },
-      {
-        "path": "{local}/mario-kart-7/sysdata",
-        "if": "{local}/mario-kart-7/sysdata"
-      },
-      {
-        "path": "{home}/Library/Application Support/mario-kart-7/sysdata",
-        "if": "{home}/Library/Application Support/mario-kart-7/sysdata"
-      },
-      {
-        "path": "{home}/.local/share/mario-kart-7/sysdata",
-        "if": "{home}/.local/share/mario-kart-7/sysdata"
-      }
-    ],
-    "friends_account": [
-      {
-        "path": "{config}/mario-kart-7/user/nand/system-save/0000000000010032",
-        "if": "{config}/mario-kart-7/user/nand/system-save/0000000000010032"
-      },
-      {
-        "path": "{local}/mario-kart-7/user/nand/system-save/0000000000010032",
-        "if": "{local}/mario-kart-7/user/nand/system-save/0000000000010032"
-      },
-      {
-        "path": "{home}/Library/Application Support/mario-kart-7/user/nand/system-save/0000000000010032",
-        "if": "{home}/Library/Application Support/mario-kart-7/user/nand/system-save/0000000000010032"
-      },
-      {
-        "path": "{home}/.local/share/mario-kart-7/user/nand/system-save/0000000000010032",
-        "if": "{home}/.local/share/mario-kart-7/user/nand/system-save/0000000000010032"
       }
     ],
     "mods": [
       {
-        "path": "{config}/mario-kart-7/mods",
+        "path": "{config}/chibi-robo-zip-lash/mods",
         "if": "{config}/mario-kart-7/mods"
       },
       {
-        "path": "{local}/mario-kart-7/mods",
+        "path": "{local}/chibi-robo-zip-lash/mods",
         "if": "{local}/mario-kart-7/mods"
       },
       {
-        "path": "{home}/Library/Application Support/mario-kart-7/mods",
+        "path": "{home}/Library/Application Support/chibi-robo-zip-lash/mods",
         "if": "{home}/Library/Application Support/mario-kart-7/mods"
       },
       {
-        "path": "{home}/.local/share/mario-kart-7/mods"
+        "path": "{home}/.local/share/chibi-robo-zip-lash/mods"
       }
     ],
     "plugins": [
       {
-        "path": "{config}/mario-kart-7/luma/plugins",
+        "path": "{config}/chibi-robo-zip-lash/luma/plugins",
         "if": "{config}/mario-kart-7/luma/plugins"
       },
       {
-        "path": "{local}/mario-kart-7/luma/plugins",
+        "path": "{local}/chibi-robo-zip-lash/luma/plugins",
         "if": "{local}/mario-kart-7/luma/plugins"
       },
       {
-        "path": "{home}/Library/Application Support/mario-kart-7/luma/plugins",
+        "path": "{home}/Library/Application Support/chibi-robo-zip-lash/luma/plugins",
         "if": "{home}/Library/Application Support/mario-kart-7/luma/plugins"
       },
       {
-        "path": "{home}/.local/share/mario-kart-7/luma/plugins"
+        "path": "{home}/.local/share/chibi-robo-zip-lash/luma/plugins"
       }
     ],
     "replays": [
       {
-        "path": "{config}/mario-kart-7/replays",
+        "path": "{config}/chibi-robo-zip-lash/replays",
         "if": "{config}/mario-kart-7/replays"
       },
       {
-        "path": "{local}/mario-kart-7/replays",
+        "path": "{local}/chibi-robo-zip-lash/replays",
         "if": "{local}/mario-kart-7/replays"
       },
       {
-        "path": "{home}/Library/Application Support/mario-kart-7/replays",
+        "path": "{home}/Library/Application Support/chibi-robo-zip-lash/replays",
         "if": "{home}/Library/Application Support/mario-kart-7/replays"
       },
       {
-        "path": "{home}/.local/share/mario-kart-7/replays"
+        "path": "{home}/.local/share/chibi-robo-zip-lash/replays"
       }
     ]
   },
@@ -281,27 +195,15 @@
       "open": "logs"
     },
     {
-      "id": "open_online_data",
-      "label": "Legacy: Open extracted Pretendo device data",
-      "help": "Fallback for the previous manual workflow only. The new Import NAND action in the game UI extracts the signed seed and serial from a raw NAND.bin or NAND.zip with embedded GodMode9 essential.exefs and generates nasc.json locally. The importer does not yet decrypt Friends account saves.",
-      "open": "online_data"
-    },
-    {
-      "id": "open_friends_account",
-      "label": "Legacy: Open extracted Pretendo Friends data",
-      "help": "Fallback for the previous manual workflow only. The NAND-only importer still needs CTRNAND/DISA extraction to populate the Friends account and mydata records automatically.",
-      "open": "friends_account"
-    },
-    {
       "id": "open_mods",
       "label": "Open game mods folder",
-      "help": "Open the title-ID mods folder. For individual LayeredFS package installs, per-mod turn-on/turn-off, and removal, use the Mods manager in Mario Kart 7 Recompiled.",
+      "help": "Open this title's LayeredFS mod folder.",
       "open": "mods"
     },
     {
       "id": "open_plugins",
       "label": "Open 3GX plugins folder",
-      "help": "Place title-specific .3gx plugins in the matching title-ID subfolder. 3GX plugins stay disabled by default; enable them separately in Compatibility settings.",
+      "help": "Place title-compatible .3gx plugins in this folder.",
       "open": "plugins"
     },
     {
@@ -954,52 +856,6 @@
       ],
       "defaults": {
         "show_fps": "false"
-      }
-    },
-    {
-      "id": "network_provider",
-      "label": "Legacy Pretendo routing",
-      "group": "Online",
-      "help": "Legacy Pretendo routing. Import your own NAND.zip using the game's Import NAND action. Full Friends account extraction requires the matching same-console nand.fat16.xorpad in that ZIP; a plain NAND dump imports device identity only. The imported PID and 16-character password must already belong to a Pretendo NEX account with a valid UID-HMAC. UID-HMAC repair only updates an existing account; it does not create one. Real NAND login and two-client races remain unvalidated.",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "network_provider": "\"off\""
-          }
-        },
-        {
-          "label": "Pretendo (legacy; requires own 3DS data)",
-          "set": {
-            "network_provider": "\"pretendo\""
-          }
-        }
-      ],
-      "defaults": {
-        "network_provider": "\"off\""
-      }
-    },
-    {
-      "id": "auto_repair_uidhmac",
-      "label": "Repair UID-HMAC automatically",
-      "group": "Online",
-      "help": "Legacy Pretendo-only option. Use only when the imported Friends account's eight-character UID-HMAC is missing or rejected. Opt-in: sends its PrincipalID and 16-character NEX password to api.pretendo.cc over HTTPS. Pretendo must already have the matching NEX account; this endpoint only regenerates its UID-HMAC and does not create an account. The local record is backed up before it is modified. Off by default.",
-      "choices": [
-        {
-          "label": "Off (use imported HMAC)",
-          "set": {
-            "auto_repair_uidhmac": "false"
-          }
-        },
-        {
-          "label": "On (repair with Pretendo)",
-          "set": {
-            "auto_repair_uidhmac": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "auto_repair_uidhmac": "false"
       }
     }
   ]

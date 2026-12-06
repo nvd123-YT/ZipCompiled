@@ -8,17 +8,14 @@ use crate::recompile::Wanted;
 /// file endings of games Zakuro opens.
 const GAME_FILES: [&str; 4] = ["3ds", "cci", "cxi", "cia"];
 
-/// Retail base-game IDs for Mario Kart 7 (Japan, Europe, USA, Korea, Taiwan and China).
-const SUPPORTED_GAME_IDS: [u64; 6] = [
-    0x0004_0000_0003_0600,
-    0x0004_0000_0003_0700,
-    0x0004_0000_0003_0800,
-    0x0004_0000_0003_0A00,
-    0x0004_0000_0008_B400,
-    0x0004_0000_0008_B500,
+/// Retail base-game IDs supported by this game-specific build (Japan, Europe, USA).
+const SUPPORTED_GAME_IDS: [u64; 3] = [
+    0x0004_0000_0015_2600, // Japan
+    0x0004_0000_0016_2F00, // Europe
+    0x0004_0000_0016_3000, // USA
 ];
 
-/// Whether a file is one of the supported Mario Kart 7 base games.
+/// Whether a file is one of the supported Chibi-Robo! Zip Lash base games.
 pub fn supports_game(program_id: u64) -> bool {
     SUPPORTED_GAME_IDS.contains(&program_id)
 }
@@ -262,7 +259,7 @@ fn addon(path: &Path) -> Option<Result<Addon, String>> {
         return None;
     }
     if cia.contents.iter().any(|content| content.offset.is_some() && content.encrypted()) {
-        return Some(Err("Encrypted, this build needs a decrypted Mario Kart 7 dump".to_owned()));
+        return Some(Err("Encrypted, this build needs a decrypted Chibi-Robo! Zip Lash dump".to_owned()));
     }
     Some(Ok(Addon { path: path.to_owned(), title_id: cia.title_id, version: cia.version }))
 }
@@ -272,7 +269,7 @@ fn addon(path: &Path) -> Option<Result<Addon, String>> {
 fn read_or_list_unreadable(path: &Path, data_dir: Option<&Path>) -> Game {
     std::panic::catch_unwind(|| read_game(path, data_dir)).unwrap_or_else(|_| {
         log::error!("reading {} failed", path.display());
-        unplayable(path, "Mario Kart 7 couldn't read this file, please report it".to_owned())
+        unplayable(path, "Chibi-Robo! Zip Lash couldn't read this file, please report it".to_owned())
     })
 }
 
@@ -302,7 +299,7 @@ fn unplayable_with_id(path: &Path, problem: String, program_id: u64) -> Game {
 }
 
 /// the title id survives CIA content encryption, because it is in the
-/// readable TMD. Keep it for rejected Mario Kart 7 dumps so the library can
+/// readable TMD. Keep it for rejected Chibi-Robo! Zip Lash dumps so the library can
 /// show the reason instead of silently dropping the file.
 fn cia_program_id(path: &Path) -> Option<u64> {
     if !path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("cia")) {
@@ -350,14 +347,14 @@ fn read_game(path: &Path, data_dir: Option<&Path>) -> Game {
 fn problem(error: &zakuro_fs::FsError) -> String {
     use zakuro_fs::FsError;
     match error {
-        FsError::Encrypted(_) | FsError::EncryptedCia => "Encrypted, this build needs a decrypted Mario Kart 7 dump".to_owned(),
+        FsError::Encrypted(_) | FsError::EncryptedCia => "Encrypted, this build needs a decrypted Chibi-Robo! Zip Lash dump".to_owned(),
         FsError::UnreadableRomFs(_) => "Partly encrypted or damaged, it needs dumping again".to_owned(),
         FsError::NotAGame(what) => {
             let mut what = what.to_string();
             if let Some(first) = what.get_mut(..1) {
                 first.make_ascii_uppercase();
             }
-            format!("{what} cannot be opened by the Mario Kart 7 build")
+            format!("{what} cannot be opened by the Chibi-Robo! Zip Lash build")
         }
         _ => format!("Can't be read, {error}"),
     }
@@ -441,22 +438,22 @@ mod tests {
 
     #[test]
     fn files_that_cant_be_played_say_why() {
-        assert_eq!(problem(&zakuro_fs::FsError::EncryptedCia), "Encrypted, this build needs a decrypted Mario Kart 7 dump");
+        assert_eq!(problem(&zakuro_fs::FsError::EncryptedCia), "Encrypted, this build needs a decrypted Chibi-Robo! Zip Lash dump");
         assert_eq!(
             problem(&zakuro_fs::FsError::NotAGame("an update")),
-            "An update cannot be opened by the Mario Kart 7 build"
+            "An update cannot be opened by the Chibi-Robo! Zip Lash build"
         );
     }
 
     #[test]
-    fn encrypted_mario_kart_7_cia_is_listed_with_a_warning() {
+    fn encrypted_chibi_robo_zip_lash_cia_is_listed_with_a_warning() {
         use zakuro_fs::testing::{cia, ncch};
 
         let folder = std::env::temp_dir().join(format!("zakuro-encrypted-cia-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
 
-        let game = 0x0004_0000_0003_0800u64;
+        let game = 0x0004_0000_0015_2600u64;
         let encrypted_cia = |title_id| {
             let mut data = cia(title_id, 0, &[(0, Some(&ncch(title_id, Some(&[1; 8]), &[])))]);
             // The executable content record follows the TMD signature and
@@ -474,36 +471,24 @@ mod tests {
         assert_eq!(rejected.program_id, game);
         assert_eq!(
             rejected.problem.as_deref(),
-            Some("Encrypted, this build needs a decrypted Mario Kart 7 dump")
+            Some("Encrypted, this build needs a decrypted Chibi-Robo! Zip Lash dump")
         );
 
         std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
-    fn only_mario_kart_7_retail_ids_are_supported() {
+    fn only_chibi_robo_zip_lash_retail_ids_are_supported() {
         let supported = [
-            0x0004_0000_0003_0600, // Japan
-            0x0004_0000_0003_0700, // Europe
-            0x0004_0000_0003_0800, // USA
-            0x0004_0000_0003_0A00, // Korea
-            0x0004_0000_0008_B400, // Taiwan
-            0x0004_0000_0008_B500, // China
+            0x0004_0000_0015_2600,
+            0x0004_0000_0016_2F00,
+            0x0004_0000_0016_3000,
         ];
         for program_id in supported {
             assert!(supports_game(program_id), "expected {program_id:016X} to be supported");
+            assert!(belongs_to_supported_game(program_id | 0x0000_000E_0000_0000));
         }
-        assert!(!supports_game(0x0004_0000_0005_5E00)); // Pokémon Y
-        assert!(!supports_game(0x0004_000E_0003_0800)); // update, not base game
-        let ctgp7_updates = [
-            0x0004_000E_0003_0600, // Japan v1.2 update
-            0x0004_000E_0003_0700, // Europe v1.2 update
-            0x0004_000E_0003_0800, // USA v1.2 update
-            0x0004_000E_0003_0A00, // Korea v1.2 update
-        ];
-        for title_id in ctgp7_updates {
-            assert!(belongs_to_supported_game(title_id), "expected update {title_id:016X} to match Mario Kart 7");
-        }
+        assert!(!supports_game(0x0004_0000_0003_0800)); // Mario Kart 7 is not this title
         assert!(!belongs_to_supported_game(0x0004_000E_0005_5E00));
     }
 
@@ -538,47 +523,6 @@ mod tests {
         assert_eq!(pixel(1, 0), [255, 0, 0, 255]);
         assert_eq!(pixel(0, 1), [0, 0, 255, 255]);
         assert_eq!(pixel(8, 0), [0, 255, 0, 255]);
-    }
-
-    /// CTGP-7 requires the separate regional v1.2 update CIA. Its title ID
-    /// uses the update namespace (0004000E) but retains the base game's
-    /// regional suffix, so it must be paired with that game's dump.
-    #[test]
-    fn ctgp7_v12_updates_attach_to_each_supported_region() {
-        use zakuro_fs::testing::{cia, ncch};
-
-        let folder = std::env::temp_dir().join(format!("zakuro-ctgp7-updates-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&folder);
-        std::fs::create_dir_all(&folder).unwrap();
-
-        let regions = [
-            (0x0004_0000_0003_0600u64, 3152u16), // Japan
-            (0x0004_0000_0003_0700u64, 3152u16), // Europe
-            (0x0004_0000_0003_0800u64, 3152u16), // USA
-            (0x0004_0000_0003_0A00u64, 3088u16), // Korea
-        ];
-
-        for (index, (game_id, update_version)) in regions.into_iter().enumerate() {
-            let update_id = game_id | 0x0000_000E_0000_0000;
-            let game_file = ncch(game_id, Some(&[1; 8]), &[]);
-            let update_content = ncch(update_id, Some(&[2; 8]), &[]);
-            let update_file = cia(update_id, update_version, &[(0, Some(&update_content))]);
-            std::fs::write(folder.join(format!("game-{index}.cxi")), game_file).unwrap();
-            std::fs::write(folder.join(format!("update-{index}.cia")), update_file).unwrap();
-        }
-
-        let (games, children) = scan(&folder, None);
-        assert!(children.is_empty());
-        assert_eq!(games.len(), regions.len(), "one playable base game per CTGP-7 region");
-
-        for (game_id, update_version) in regions {
-            let game = games.iter().find(|entry| entry.program_id == game_id).expect("base game should be in the library");
-            assert_eq!(game.update.as_ref().map(|update| update.version), Some(update_version));
-            let (beside_update, _, _) = addons_beside(&game.path).expect("base game should find adjacent update data");
-            assert_eq!(beside_update.map(|update| update.version), Some(update_version));
-        }
-
-        std::fs::remove_dir_all(folder).unwrap();
     }
 
     /// an update and DLC in the folder go with their game, the newest

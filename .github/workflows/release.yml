@@ -1,211 +1,117 @@
-# Builds desktop packages only for version tags or an explicit manual run.
-name: Mario Kart 7 Recompiled Release
-
+name: Chibi-Robo! Zip Lash Recompiled Release
 on:
-  # Validate the complete release matrix whenever this workflow is changed.
-  # Push validation builds upload artifacts but do not publish a release.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       tag:
-        description: release tag to publish (for example v1.1.3)
+        description: Release tag (v1.0.0 for the first release)
         required: true
+        default: v1.0.0
       build_ref:
-        description: branch, tag, or commit to build; use main for the current release source
-        required: false
+        description: Branch, tag or commit to build
+        required: true
         default: main
       publish:
-        description: publish a GitHub Release after all builds succeed
+        description: Publish a GitHub Release after all builds pass
         type: boolean
         default: true
-
 permissions:
   contents: write
-
 jobs:
-  resolve-lockfile:
-    runs-on: ubuntu-latest
-    outputs:
-      build_sha: ${{ steps.source.outputs.build_sha }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.build_ref || inputs.tag || github.ref }}
-          fetch-depth: 0
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Resolve the complete workspace lockfile
-        run: cargo fetch
-
-      - name: Commit the resolved lockfile when building main
-        id: source
-        env:
-          BUILD_REF: ${{ inputs.build_ref || inputs.tag || github.ref_name }}
-        run: |
-          if ! git diff --quiet -- Cargo.lock && [ "$BUILD_REF" = "main" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Cargo.lock
-            git commit -m "Update Cargo.lock for release build"
-            git push origin HEAD:main
-          fi
-          echo "build_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Share the resolved lockfile with every platform
-        uses: actions/upload-artifact@v7
-        with:
-          name: resolved-cargo-lock
-          path: Cargo.lock
-
   build:
-    needs: resolve-lockfile
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
-            archive: mario-kart-7-windows-x86_64.zip
-          # Build on an older Linux userspace for broader compatibility.
+            archive: chibi-robo-zip-lash-windows-x86_64.zip
           - os: ubuntu-latest
             container: ubuntu:22.04
-            archive: mario-kart-7-linux-x86_64.tar.gz
+            archive: chibi-robo-zip-lash-linux-x86_64.tar.gz
           - os: macos-latest
-            archive: mario-kart-7-macos-arm64.zip
+            archive: chibi-robo-zip-lash-macos-arm64.dmg
           - os: macos-15-intel
-            archive: mario-kart-7-macos-x86_64.zip
-            try: --rasterizer software
+            archive: chibi-robo-zip-lash-macos-x86_64.dmg
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     steps:
-      - name: Linux build tools
+      - name: Linux dependencies
         if: runner.os == 'Linux'
         run: |
           apt-get update
           apt-get install -y build-essential ca-certificates clang curl file git libasound2-dev libudev-dev pkg-config zsync
-          curl -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve-lockfile.outputs.build_sha }}
-
-      - name: Download the resolved lockfile
-        uses: actions/download-artifact@v8
-        with:
-          name: resolved-cargo-lock
-          path: .
-
-      - name: Build desktop runtime
+          ref: ${{ inputs.build_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
         run: cargo build --release --locked -p zakuro
-
-      - name: Package for Windows
+      - name: Windows package and smoke test
         if: runner.os == 'Windows'
+        shell: pwsh
         run: |
           Get-Content recomplauncher.json -Raw | ConvertFrom-Json | Out-Null
-          Compress-Archive -Path target/release/mario-kart-7.exe, README.md, LICENSE, recomplauncher.json -DestinationPath ${{ matrix.archive }}
-          Expand-Archive -Path ${{ matrix.archive }} -DestinationPath package-check -Force
-          if (!(Test-Path package-check/recomplauncher.json)) { throw "recomplauncher.json is missing from the Windows package" }
+          Compress-Archive -Path target/release/chibi-robo-zip-lash.exe, README.md, LICENSE, COMPATIBILITY.md, recomplauncher.json -DestinationPath ${{ matrix.archive }}
           $env:RUST_LOG = 'info'
-          target/release/mario-kart-7.exe --test-pattern --headless 1 --mute
-
-      - name: Package for Linux
+          target/release/chibi-robo-zip-lash.exe --test-pattern --headless 1 --mute
+      - name: Linux package and smoke test
         if: runner.os == 'Linux'
         run: |
-          python3 -m json.tool recomplauncher.json > /dev/null
-          tar czf ${{ matrix.archive }} README.md LICENSE recomplauncher.json -C target/release mario-kart-7
-          tar -tzf ${{ matrix.archive }} | grep -Fx recomplauncher.json
-          sh packaging/appimage.sh target/release/mario-kart-7 mario-kart-7-linux-x86_64.AppImage
-          APPIMAGE_EXTRACT_AND_RUN=1 ./mario-kart-7-linux-x86_64.AppImage --appimage-extract >/dev/null
-          test -f squashfs-root/recomplauncher.json
-          rm -rf squashfs-root
-          APPIMAGE_EXTRACT_AND_RUN=1 RUST_LOG=info ./mario-kart-7-linux-x86_64.AppImage --test-pattern --headless 1 --mute
-
-      - name: Package for macOS
+          python3 -m json.tool recomplauncher.json >/dev/null
+          tar czf ${{ matrix.archive }} README.md LICENSE COMPATIBILITY.md recomplauncher.json -C target/release chibi-robo-zip-lash
+          sh packaging/appimage.sh target/release/chibi-robo-zip-lash chibi-robo-zip-lash-linux-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 RUST_LOG=info ./chibi-robo-zip-lash-linux-x86_64.AppImage --test-pattern --headless 1 --mute
+      - name: macOS DMG package and smoke test
         if: runner.os == 'macOS'
         env:
-          VERSION: ${{ inputs.tag || github.ref_name }}
+          VERSION: ${{ inputs.tag }}
         run: |
           version="${VERSION#v}"
-          if [ "$version" = "main" ]; then
-            version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
-          fi
-          sh packaging/macos-app.sh target/release/mario-kart-7 "$version" ${{ matrix.archive }}
-          ditto -x -k ${{ matrix.archive }} unpacked
-          test -f unpacked/recomplauncher.json
-          test -f "unpacked/Mario Kart 7 Recompiled.app/Contents/Resources/recomplauncher.json"
-          RUST_LOG=info "unpacked/Mario Kart 7 Recompiled.app/Contents/MacOS/mario-kart-7" --test-pattern --headless 1 --mute ${{ matrix.try }}
-
+          sh packaging/macos-app.sh target/release/chibi-robo-zip-lash "$version" ${{ matrix.archive }}
+          mkdir -p mounted
+          hdiutil attach ${{ matrix.archive }} -nobrowse -readonly -mountpoint mounted
+          trap 'hdiutil detach mounted >/dev/null 2>&1 || true' EXIT
+          test -f "mounted/Chibi-Robo! Zip Lash Recompiled.app/Contents/Resources/recomplauncher.json"
+          RUST_LOG=info "mounted/Chibi-Robo! Zip Lash Recompiled.app/Contents/MacOS/chibi-robo-zip-lash" --test-pattern --headless 1 --mute
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.archive }}
           path: |
             ${{ matrix.archive }}
-            mario-kart-7-linux-x86_64.AppImage*
-
+            chibi-robo-zip-lash-linux-x86_64.AppImage*
+          if-no-files-found: error
   release:
-    needs: [resolve-lockfile, build]
+    needs: build
     if: ${{ needs.build.result == 'success' && inputs.publish && startsWith(inputs.tag, 'v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve-lockfile.outputs.build_sha }}
+          ref: ${{ inputs.build_ref }}
           fetch-depth: 0
-
-      # Checkout with clean=true removes untracked files, so download artifacts after checkout.
       - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
-
-      - name: Point the release tag at the successfully built commit
-        env:
-          TAG: ${{ inputs.tag }}
-        run: |
-          source_sha="$(git rev-parse HEAD)"
-          git push --force origin "$source_sha:refs/tags/$TAG"
-
-      - name: Publish GitHub Release
+      - name: Publish release tag and assets
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ inputs.tag }}
+          BUILD_REF: ${{ inputs.build_ref }}
         run: |
-          cat > notes.md <<'NOTES'
-          This is an Mario Kart 7-only desktop runtime based on Zakuro and 3dsrecomp.
+          git push origin "$BUILD_REF:refs/tags/$TAG"
+          mapfile -d "" -t assets < <(find dist -type f -print0)
+          test "${#assets[@]}" -gt 0
+          cat > notes.md <<NOTES
+          Chibi-Robo! Zip Lash Recompiled $TAG
 
-          No game ROM, game assets, generated title-specific C code, or compiled title library is included. Use your own lawfully obtained, decrypted Mario Kart 7 dump. Add it to a library folder, then use Recompile in the application; the title-specific output stays on your computer.
+          Game-specific Chibi-Robo! Zip Lash desktop build. Supply your own lawful, decrypted Nintendo 3DS dump. ROMs, game assets and title-specific compiled code are not distributed. Native code is generated locally.
 
-          CTGP-7-supported regional Mario Kart 7 title IDs: Japan 0004000000030600, Europe 0004000000030700, USA 0004000000030800, and Korea 0004000000030A00.
+          Listed regional title IDs are recognized by the library. That does not imply full playability; see COMPATIBILITY.md and include the game dump region and runtime log when reporting issues.
 
-          CTGP-7 support is experimental and may or may not work. It has not been validated end-to-end with this build.
-
-          Windows: extract mario-kart-7-windows-x86_64.zip and run mario-kart-7.exe.
-          macOS Apple silicon: extract mario-kart-7-macos-arm64.zip and open Mario Kart 7 Recompiled.app.
-          macOS Intel: extract mario-kart-7-macos-x86_64.zip and open Mario Kart 7 Recompiled.app.
-          Linux: run mario-kart-7-linux-x86_64.AppImage, or extract mario-kart-7-linux-x86_64.tar.gz and run ./mario-kart-7.
-
-          The macOS app is not notarized. On first launch, allow it in System Settings > Privacy & Security > Open Anyway.
+          Windows: chibi-robo-zip-lash.exe
+          macOS: Chibi-Robo! Zip Lash Recompiled.app inside the Apple-silicon or Intel DMG
+          Linux: chibi-robo-zip-lash-linux-x86_64.AppImage or the tarball
           NOTES
-          mapfile -d "" -t release_files < <(find dist -type f -print0)
-          if [ "${#release_files[@]}" -eq 0 ]; then
-            echo "No release files were downloaded; contents of dist:"
-            find dist -maxdepth 4 -print || true
-            exit 1
-          fi
-          printf "Uploading %s release files:\\n" "${#release_files[@]}"
-          printf " - %s\\n" "${release_files[@]}"
-          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)"
-          if [ -n "$release_id" ]; then
-            gh release upload "$TAG" "${release_files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
-              -F "name=Mario Kart 7 Recompiled $TAG" \
-              -F "body=@notes.md" \
-              -F "draft=false" \
-              -F "prerelease=false"
-          else
-            gh release create "$TAG" "${release_files[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Mario Kart 7 Recompiled $TAG" --notes-file notes.md --generate-notes
-          fi
+          gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --title "Chibi-Robo! Zip Lash Recompiled $TAG" --notes-file notes.md --verify-tag

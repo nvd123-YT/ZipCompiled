@@ -38,7 +38,7 @@ impl Performance {
             None => "hardware rasterizer unavailable",
         };
         format!(
-            "Mario Kart 7 Recomp performance\nFPS: {:.1}\nFrame time: {:.2} ms average, {:.2} ms p95, {:.2} ms worst\nEmulation: {:.2} ms/frame\nGPU command host time: {:.2} ms/frame\nDraw calls: {:.1}/frame\nVertices: {:.0}/frame\n{}",
+            "Chibi-Robo! Zip Lash Recompiled performance\nFPS: {:.1}\nFrame time: {:.2} ms average, {:.2} ms p95, {:.2} ms worst\nEmulation: {:.2} ms/frame\nGPU command host time: {:.2} ms/frame\nDraw calls: {:.1}/frame\nVertices: {:.0}/frame\n{}",
             self.fps, self.frame_ms, self.p95_ms, self.worst_ms, self.emulation_ms,
             self.gpu_host_ms, self.draws_per_frame, self.vertices_per_frame, shading
         )
@@ -74,9 +74,9 @@ pub enum Action {
     OpenCtgpChpackFolder,
     /// remove one installed CTGP-7 character pack.
     RemoveCtgpChpack(String),
-    /// browse a page of GameBanana's Mario Kart 7 mod hub.
+    /// browse a page of GameBanana's Chibi-Robo! Zip Lash mod hub.
     SearchGameBananaMods(String, Option<u64>, usize),
-    /// load the categories available for Mario Kart 7 on GameBanana.
+    /// load the categories available for Chibi-Robo! Zip Lash on GameBanana.
     LoadGameBananaCategories,
     /// download and install a GameBanana submission.
     DownloadGameBananaMod(u64, String),
@@ -313,21 +313,15 @@ impl Menus {
         egui::Panel::top("library bar").show(ui, |ui| {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.heading("Mario Kart 7 Recomp");
+                ui.heading("Chibi-Robo! Zip Lash Recompiled");
                 ui.separator();
                 match &settings.games {
                     Some(folder) => ui.label(folder.display().to_string()),
                     None => ui.label(RichText::new("no games folder yet").weak()),
                 };
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button("Import NAND…").on_hover_text("Import one GodMode9 NAND.zip or NAND.bin backup. The importer validates the embedded essential.exefs and extracts the device identity locally. Friends save decryption is still experimental.").clicked() {
-                        actions.push(Action::ImportNand);
-                    }
                     if ui.button("Settings").clicked() {
                         self.settings_open = true;
-                    }
-                    if ui.button("Multiplayer").clicked() {
-                        self.multiplayer_open = true;
                     }
                     if ui.add_enabled(settings.games.is_some(), egui::Button::new("Refresh")).clicked() {
                         actions.push(Action::Rescan);
@@ -338,7 +332,7 @@ impl Menus {
                     let outdated = idle(library.games.iter().filter(|game| game.outdated).map(Game::wanted), jobs, waiting);
                     if !outdated.is_empty() {
                         let recompile = ui.button(format!("Recompile outdated ({})", outdated.len())).on_hover_text(
-                            "These games were recompiled by an older version of Mario Kart 7 Recomp. Recompiling them again gives them the latest improvements. They go one at a time, around ten minutes each, and games can be played meanwhile.",
+                            "These games were recompiled by an older version of Chibi-Robo! Zip Lash Recompiled. Recompiling them again gives them the latest improvements. They go one at a time, around ten minutes each, and games can be played meanwhile.",
                         );
                         if recompile.clicked() {
                             actions.push(Action::Recompile(outdated));
@@ -464,7 +458,7 @@ impl Menus {
                                     }
                                     _ => {
                                         let label = if game.recompiled { "Recompile again" } else { "Recompile" };
-                                        if ui.button(label).on_hover_text("Turn the game's code into native code with 3dsrecomp, which makes it run faster. It takes around ten minutes and needs a C compiler, gcc or clang, or Zig, which Mario Kart 7 Recomp offers to download when the computer has neither.").clicked() {
+                                        if ui.button(label).on_hover_text("Turn the game's code into native code with 3dsrecomp, which makes it run faster. It takes around ten minutes and needs a C compiler, gcc or clang, or Zig, which Chibi-Robo! Zip Lash Recompiled offers to download when the computer has neither.").clicked() {
                                             actions.push(Action::Recompile(vec![game.wanted()]));
                                         }
                                         if let Some(Stage::Failed(error)) = job.map(Job::stage) {
@@ -599,7 +593,7 @@ impl Menus {
                 if let Some(program_id) = program_id {
                     ui.horizontal(|ui| {
                         if ui.add_sized([98.0, 26.0], egui::Button::new("Open save data"))
-                            .on_hover_text("Open Mario Kart 7's savedata archive on your computer.")
+                            .on_hover_text("Open Chibi-Robo! Zip Lash's savedata archive on your computer.")
                             .clicked()
                         {
                             actions.push(Action::OpenGameSaves(program_id));
@@ -627,9 +621,6 @@ impl Menus {
                 }
                 if wide(ui, "Cheats") {
                     self.cheats_open = true;
-                }
-                if wide(ui, "Multiplayer") {
-                    self.multiplayer_open = true;
                 }
                 if ui
                     .add_sized([200.0, 28.0], egui::Button::new("Show the camera a picture"))
@@ -809,7 +800,7 @@ impl Menus {
                     ui.label(RichText::new("Open a room").strong());
                     ui.horizontal(|ui| {
                         ui.label("Name");
-                        ui.add(egui::TextEdit::singleline(&mut settings.room_name).hint_text("Mario Kart 7 Recomp"));
+                        ui.add(egui::TextEdit::singleline(&mut settings.room_name).hint_text("Chibi-Robo! Zip Lash Recompiled"));
                     });
                     ui.horizontal(|ui| {
                         ui.label("Port");
@@ -830,407 +821,70 @@ impl Menus {
     }
 
 
-    /// Fetch visible GameBanana thumbnails without blocking the interface.
-    fn update_gamebanana_thumbnails(&mut self, ctx: &egui::Context, mods: &[zakuro_core::mods::GameBananaMod]) {
-        let ready = self.gamebanana_thumbnail_loading.iter().filter_map(|(id, receiver)| {
-            match receiver.try_recv() {
-                Ok(result) => Some((*id, Some(result))),
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => Some((*id, None)),
-                Err(std::sync::mpsc::TryRecvError::Empty) => None,
-            }
-        }).collect::<Vec<_>>();
-        for (id, result) in ready {
-            self.gamebanana_thumbnail_loading.remove(&id);
-            match result {
-                Some(Ok(image)) => {
-                    let texture = ctx.load_texture(
-                        format!("gamebanana-mod-{id}"),
-                        image,
-                        egui::TextureOptions::LINEAR,
-                    );
-                    self.gamebanana_thumbnail_textures.insert(id, texture);
-                }
-                Some(Err(_)) | None => {
-                    self.gamebanana_thumbnail_failed.insert(id);
-                }
-            }
-        }
-
-        for entry in mods {
-            if self.gamebanana_thumbnail_textures.contains_key(&entry.id)
-                || self.gamebanana_thumbnail_loading.contains_key(&entry.id)
-                || self.gamebanana_thumbnail_failed.contains(&entry.id)
-            {
-                continue;
-            }
-            let Some(url) = entry.thumbnail_url.clone() else { continue };
-            let (sender, receiver) = channel();
-            self.gamebanana_thumbnail_loading.insert(entry.id, receiver);
-            std::thread::spawn(move || {
-                let result = zakuro_core::mods::fetch_gamebanana_thumbnail(&url)
-                    .and_then(|bytes| image::load_from_memory(&bytes)
-                        .map_err(|error| format!("Could not decode the GameBanana thumbnail: {error}")))
-                    .map(|image| {
-                        let image = image.thumbnail(112, 112).to_rgba8();
-                        egui::ColorImage::from_rgba_unmultiplied(
-                            [image.width() as usize, image.height() as usize],
-                            image.as_raw(),
-                        )
-                    });
-                let _ = sender.send(result);
-            });
-        }
-        if !self.gamebanana_thumbnail_loading.is_empty() {
-            ctx.request_repaint();
-        }
-    }
-
-    /// The in-app mod manager: local LayeredFS controls, full GameBanana browser and CTGP packs.
-    pub fn mods(
-        &mut self,
-        ctx: &egui::Context,
-        installed: &[zakuro_core::mods::ManagedMod],
-        chpacks: &[zakuro_core::mods::ManagedChpack],
-        installed_gamebanana_ids: &[u64],
-        categories: &[zakuro_core::mods::GameBananaCategory],
-        categories_loading: bool,
-        gamebanana: &[zakuro_core::mods::GameBananaMod],
-        gamebanana_total: usize,
-        gamebanana_per_page: usize,
-        gamebanana_page: usize,
-        gamebanana_loading: bool,
-        gamebanana_error: Option<&str>,
-        gamebanana_installing: Option<u64>,
-        globally_enabled: bool,
-        plugins_enabled: bool,
-        ctgp_plugin_available: bool,
-        manual_mod_count: usize,
-    ) -> Vec<Action> {
+    /// Local LayeredFS package manager for the selected title.
+    pub fn mods(&mut self, ctx: &egui::Context, installed: &[zakuro_core::mods::ManagedMod], globally_enabled: bool, manual_mod_count: usize) -> Vec<Action> {
         let mut actions = Vec::new();
         let Some((program_id, name)) = self.mods_game.clone() else { return actions };
-        self.update_gamebanana_thumbnails(ctx, gamebanana);
         let mut open = true;
-        let available_height = (ctx.content_rect().height() - 32.0).max(220.0);
-        let scroll_height = (available_height - 76.0).max(160.0);
         egui::Window::new(format!("{name} Mods"))
-            .id(egui::Id::new(("mk7-layeredfs-mods", program_id)))
-            .open(&mut open)
-            .default_width(760.0)
-            .min_width(500.0)
-            .max_height(available_height)
-            .resizable(true)
-            .show(ctx, |ui| {
-                // One always-visible scroll bar owns the entire window content.
-                // This keeps the local controls, browser and character packs reachable
-                // on short laptop screens rather than trapping the lower sections off-screen.
-                egui::ScrollArea::vertical()
-                    .id_salt(("mk7-mod-manager-content", program_id))
-                    .max_height(scroll_height)
-                    .auto_shrink([false, false])
+            .id(egui::Id::new(("game-layeredfs-mods", program_id)))
+            .open(&mut open).default_width(620.0).min_width(420.0)
+            .resizable(true).show(ctx, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false, false])
                     .scroll_bar_visibility(egui::containers::scroll_area::ScrollBarVisibility::AlwaysVisible)
                     .show(ui, |ui| {
-                        ui.label(RichText::new("Manage local game mods and browse the complete Mario Kart 7 catalog on GameBanana.").weak());
-                        ui.add_space(8.0);
+                        ui.label(RichText::new("Install and manage local LayeredFS modifications for this game.").weak());
                         ui.horizontal_wrapped(|ui| {
-                            if ui.button("Install ZIP archive…").clicked() {
-                                actions.push(Action::InstallManagedModArchive(program_id));
-                            }
-                            if ui.button("Install extracted folder…").clicked() {
-                                actions.push(Action::InstallManagedMod(program_id));
-                            }
-                            if ui.button("Open mods folder").clicked() {
-                                actions.push(Action::OpenModsFolder(program_id));
-                            }
-                            if ui.button("Open GameBanana hub ↗").clicked() {
-                                actions.push(Action::OpenGameBanana("https://gamebanana.com/mods/games/5955".to_owned()));
-                            }
+                            if ui.button("Install ZIP archive…").clicked() { actions.push(Action::InstallManagedModArchive(program_id)); }
+                            if ui.button("Install extracted folder…").clicked() { actions.push(Action::InstallManagedMod(program_id)); }
+                            if ui.button("Open mods folder").clicked() { actions.push(Action::OpenModsFolder(program_id)); }
                         });
-                        let total_installed = installed.len() + chpacks.len() + manual_mod_count;
-                        ui.label(RichText::new(format!(
-                            "{total_installed} installed content item(s): {} managed LayeredFS package(s), {} CTGP-7 character pack(s), {} manual LayeredFS package(s)",
-                            installed.len(),
-                            chpacks.len(),
-                            manual_mod_count,
-                        )).weak().small());
-                        if !globally_enabled {
-                            ui.colored_label(Color32::YELLOW, "Game mods are disabled in Settings. Turn on the global Game mods setting before launching to apply LayeredFS packages.");
-                        }
-                        if manual_mod_count > 0 {
-                            ui.label(RichText::new("Manual LayeredFS content was detected in the title-ID folder or its subfolders. It is active when Game mods is enabled, but is not individually switchable or removable here.").weak().small());
-                        }
-
+                        ui.label(RichText::new(format!("{} managed package(s) · {} manual package(s)", installed.len(), manual_mod_count)).weak().small());
+                        if !globally_enabled { ui.colored_label(Color32::YELLOW, "Game mods are disabled in Settings."); }
                         ui.separator();
                         ui.horizontal(|ui| {
                             ui.heading("Installed LayeredFS mods");
-                            ui.label(RichText::new(format!("{} managed", installed.len())).weak().small());
+                            ui.add(egui::TextEdit::singleline(&mut self.managed_mod_search).hint_text("Filter installed mods").desired_width(180.0));
                         });
-                        ui.horizontal_wrapped(|ui| {
-                            ui.add(egui::TextEdit::singleline(&mut self.managed_mod_search)
-                                .hint_text("Filter installed mods")
-                                .desired_width(230.0));
-                            if ui.small_button("Clear").clicked() {
-                                self.managed_mod_search.clear();
-                            }
-                        });
-                        let search = self.managed_mod_search.trim().to_lowercase();
-                        let mut visible_mods = 0usize;
+                        let filter = self.managed_mod_search.trim().to_lowercase();
+                        let mut visible = 0usize;
                         for package in installed {
-                            if !search.is_empty() && !package.folder.to_lowercase().contains(&search) {
-                                continue;
-                            }
-                            visible_mods += 1;
+                            if !filter.is_empty() && !package.folder.to_lowercase().contains(&filter) { continue; }
+                            visible += 1;
                             egui::Frame::group(ui.style()).inner_margin(8.0).show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.vertical(|ui| {
                                         ui.label(RichText::new(&package.folder).strong());
-                                        ui.label(if package.enabled {
-                                            RichText::new("Enabled · takes effect on next game start").color(Color32::LIGHT_GREEN).small()
-                                        } else {
-                                            RichText::new("Disabled").weak().small()
-                                        });
+                                        ui.label(if package.enabled { RichText::new("Enabled · next launch").color(Color32::LIGHT_GREEN).small() } else { RichText::new("Disabled").weak().small() });
                                     });
                                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                        if ui.button("Remove").on_hover_text("Remove only this managed folder; saves and other mods are untouched.").clicked() {
-                                            self.removing_mod = Some((program_id, package.folder.clone()));
-                                        }
+                                        if ui.button("Remove").clicked() { self.removing_mod = Some((program_id, package.folder.clone())); }
                                         if ui.button(if package.enabled { "Turn off" } else { "Turn on" }).clicked() {
                                             actions.push(Action::ToggleManagedMod(program_id, package.folder.clone(), !package.enabled));
                                         }
                                     });
                                 });
                             });
-                            ui.add_space(4.0);
                         }
-                        if installed.is_empty() {
-                            ui.label(RichText::new("No launcher-managed LayeredFS mods are installed yet. Use Install ZIP archive or Install extracted folder above.").weak().small());
-                        } else if visible_mods == 0 {
-                            ui.label(RichText::new("No installed mods match that filter.").weak().small());
-                        }
-                        ui.label(RichText::new("Manual files placed directly in the title-ID mods folder remain supported, but are not individually listed here.").weak().small());
-
-                        ui.separator();
-                        ui.heading("Browse Mario Kart 7 mods");
-                        ui.label(RichText::new("Browse all public GameBanana submissions for Mario Kart 7, not just character skins. Select a category or search across the game's catalog.").weak().small());
-                        ui.horizontal_wrapped(|ui| {
-                            let mut category_changed = false;
-                            egui::ComboBox::from_id_salt(("mk7-gamebanana-category", program_id))
-                                .selected_text(self.gamebanana_category
-                                    .and_then(|id| categories.iter().find(|category| category.id == id).map(|category| category.name.clone()))
-                                    .unwrap_or_else(|| "All MK7 mods".to_owned()))
-                                .width(260.0)
-                                .show_ui(ui, |ui| {
-                                    category_changed |= ui.selectable_value(&mut self.gamebanana_category, None, "All MK7 mods").changed();
-                                    for category in categories {
-                                        category_changed |= ui.selectable_value(
-                                            &mut self.gamebanana_category,
-                                            Some(category.id),
-                                            format!("{} ({})", category.name, category.count),
-                                        ).changed();
-                                    }
-                                });
-                            if category_changed {
-                                actions.push(Action::SearchGameBananaMods(
-                                    self.gamebanana_search.trim().to_owned(),
-                                    self.gamebanana_category,
-                                    1,
-                                ));
-                            }
-                            if categories_loading {
-                                ui.spinner();
-                                ui.label("Loading categories…");
-                            }
-                        });
-                        let search_response = ui.add(
-                            egui::TextEdit::singleline(&mut self.gamebanana_search)
-                                .hint_text("Search Mario Kart 7 mods on GameBanana")
-                                .desired_width(310.0),
-                        );
-                        let enter_search = search_response.lost_focus()
-                            && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                        ui.horizontal_wrapped(|ui| {
-                            let search_clicked = ui.button("Search").clicked();
-                            if ui.button("Clear search").clicked() {
-                                self.gamebanana_search.clear();
-                                actions.push(Action::SearchGameBananaMods(String::new(), self.gamebanana_category, 1));
-                            }
-                            if search_clicked || enter_search {
-                                actions.push(Action::SearchGameBananaMods(self.gamebanana_search.trim().to_owned(), self.gamebanana_category, 1));
-                            }
-                            if ui.button("Refresh").clicked() {
-                                actions.push(Action::LoadGameBananaCategories);
-                                actions.push(Action::SearchGameBananaMods(self.gamebanana_search.trim().to_owned(), self.gamebanana_category, 1));
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui| {
-                            let pages = gamebanana_total.div_ceil(gamebanana_per_page.max(1)).max(1);
-                            ui.label(RichText::new(format!("{} submissions · page {gamebanana_page}/{pages}", gamebanana_total)).weak());
-                            if ui.add_enabled(!gamebanana_loading && gamebanana_page > 1, egui::Button::new("Previous")).clicked() {
-                                actions.push(Action::SearchGameBananaMods(self.gamebanana_search.trim().to_owned(), self.gamebanana_category, gamebanana_page - 1));
-                            }
-                            if ui.add_enabled(!gamebanana_loading && gamebanana_page < pages, egui::Button::new("Next")).clicked() {
-                                actions.push(Action::SearchGameBananaMods(self.gamebanana_search.trim().to_owned(), self.gamebanana_category, gamebanana_page + 1));
-                            }
-                            if gamebanana_loading {
-                                ui.spinner();
-                                ui.label("Loading GameBanana…");
-                            }
-                        });
-                        if let Some(error) = gamebanana_error {
-                            ui.colored_label(Color32::LIGHT_RED, error);
-                        }
-                        if gamebanana.is_empty() && !gamebanana_loading && gamebanana_error.is_none() {
-                            ui.label(RichText::new("No submissions on this page. Try another category or clear the search.").weak().small());
-                        }
-
-                        for entry in gamebanana {
-                            let is_installed = installed_gamebanana_ids.contains(&entry.id);
-                            egui::Frame::group(ui.style()).inner_margin(9.0).show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
-                                    if let Some(texture) = self.gamebanana_thumbnail_textures.get(&entry.id) {
-                                        ui.image((texture.id(), Vec2::splat(82.0)));
-                                    } else {
-                                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(82.0), egui::Sense::hover());
-                                        ui.painter().rect_filled(rect, 6.0, ui.visuals().faint_bg_color);
-                                        ui.painter().text(
-                                            rect.center(),
-                                            egui::Align2::CENTER_CENTER,
-                                            "MK7",
-                                            egui::FontId::proportional(15.0),
-                                            ui.visuals().weak_text_color(),
-                                        );
-                                    }
-                                    ui.vertical(|ui| {
-                                        ui.label(RichText::new(&entry.name).strong());
-                                        ui.label(RichText::new(format!("{} · {}", entry.category, entry.author)).weak().small());
-                                        if ui.small_button("Open GameBanana page ↗").clicked() {
-                                            actions.push(Action::OpenGameBanana(entry.profile_url.clone()));
-                                        }
-                                    });
-                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                        let busy = gamebanana_installing == Some(entry.id);
-                                        if ui.add_enabled(
-                                            gamebanana_installing.is_none() || busy,
-                                            egui::Button::new(if busy {
-                                                "Installing…"
-                                            } else if is_installed {
-                                                "Update"
-                                            } else {
-                                                "Install"
-                                            }),
-                                        ).clicked() {
-                                            actions.push(Action::DownloadGameBananaMod(entry.id, entry.name.clone()));
-                                        }
-                                        if is_installed {
-                                            ui.colored_label(Color32::LIGHT_GREEN, "Installed");
-                                        }
-                                    });
-                                });
-                            });
-                            ui.add_space(5.0);
-                        }
-
-                        ui.separator();
-                        ui.heading(format!("CTGP-7 character packs · {} installed", chpacks.len()));
-                        ui.label(RichText::new("Local .chpack files used by CTGP-7 live in user/sdmc/CTGP-7/MyStuff/Characters. CTGP-7 and its 3GX plugin must already be installed and enabled.").weak().small());
-                        if !ctgp_plugin_available {
-                            ui.colored_label(Color32::YELLOW, "CTGP-7.3gx was not found in the application's SD-card data folder. The .chpack files can be stored here, but CTGP-7 cannot load the custom characters until its plugin/resources are installed.");
-                        } else if !plugins_enabled {
-                            ui.colored_label(Color32::YELLOW, "CTGP-7.3gx was found, but 3GX loading is disabled. Custom characters will not appear until plugin loading is enabled and the game is restarted.");
-                            if ui.button("Enable CTGP-7 3GX plugin loading").clicked() {
-                                actions.push(Action::Enable3gxPlugins);
-                            }
-                        } else {
-                            ui.colored_label(Color32::LIGHT_GREEN, "CTGP-7.3gx is present and 3GX loading is enabled. Restart the game after installing or updating character packs.");
-                        }
-                        ui.horizontal_wrapped(|ui| {
-                            if ui.button("Install local .chpack / ZIP…").clicked() {
-                                actions.push(Action::InstallCtgpChpacks);
-                            }
-                            if ui.button("Open Characters folder").clicked() {
-                                actions.push(Action::OpenCtgpChpackFolder);
-                            }
-                        });
-                        if chpacks.is_empty() {
-                            ui.label(RichText::new("No .chpack files installed.").weak().small());
-                        }
-                        for pack in chpacks {
-                            ui.horizontal(|ui| {
-                                ui.vertical(|ui| {
-                                    ui.label(RichText::new(&pack.filename).strong());
-                                    ui.label(RichText::new(format!("{:.1} MiB", pack.bytes as f64 / (1024.0 * 1024.0))).weak().small());
-                                });
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if ui.button("Remove").on_hover_text("Remove only this .chpack file from CTGP-7's Characters folder.").clicked() {
-                                        self.removing_chpack = Some(pack.filename.clone());
-                                    }
-                                });
-                            });
-                        }
-                        ui.add_space(6.0);
+                        if installed.is_empty() { ui.label(RichText::new("No managed LayeredFS packages installed.").weak().small()); }
+                        else if visible == 0 { ui.label(RichText::new("No installed mods match that filter.").weak().small()); }
+                        if manual_mod_count > 0 { ui.label(RichText::new("Manual title-ID mod files remain active but are not individually switchable here.").weak().small()); }
                     });
             });
-        if !open {
-            self.mods_game = None;
-            self.removing_mod = None;
-            self.removing_chpack = None;
-        }
-
+        if !open { self.mods_game = None; self.removing_mod = None; }
         if let Some((remove_id, folder)) = self.removing_mod.clone() {
-            let mut confirm_open = true;
-            let mut confirmed = false;
-            let mut cancelled = false;
-            egui::Window::new("Remove mod?")
-                .id(egui::Id::new(("mk7-remove-managed-mod", remove_id, folder.clone())))
-                .collapsible(false)
-                .resizable(false)
-                .open(&mut confirm_open)
-                .show(ctx, |ui| {
+            let mut confirm_open = true; let mut confirmed = false; let mut cancelled = false;
+            egui::Window::new("Remove mod?").id(egui::Id::new(("remove-managed-mod", remove_id, folder.clone())))
+                .collapsible(false).resizable(false).open(&mut confirm_open).show(ctx, |ui| {
                     ui.label(format!("Remove {folder} and its installed files?"));
-                    ui.label(RichText::new("This does not affect save data or other mods.").weak());
+                    ui.label(RichText::new("Save data and other mods are untouched.").weak());
                     ui.horizontal(|ui| {
-                        if ui.button(RichText::new("Remove mod files").color(Color32::LIGHT_RED)).clicked() {
-                            confirmed = true;
-                        }
-                        if ui.button("Keep mod").clicked() {
-                            cancelled = true;
-                        }
+                        if ui.button("Remove mod files").clicked() { confirmed = true; }
+                        if ui.button("Keep mod").clicked() { cancelled = true; }
                     });
                 });
-            if confirmed {
-                actions.push(Action::RemoveManagedMod(remove_id, folder));
-                self.removing_mod = None;
-            } else if cancelled || !confirm_open {
-                self.removing_mod = None;
-            }
-        }
-        if let Some(filename) = self.removing_chpack.clone() {
-            let mut confirm_open = true;
-            let mut confirmed = false;
-            let mut cancelled = false;
-            egui::Window::new("Remove CTGP-7 character pack?")
-                .id(egui::Id::new(("mk7-remove-ctgp-chpack", filename.clone())))
-                .collapsible(false)
-                .resizable(false)
-                .open(&mut confirm_open)
-                .show(ctx, |ui| {
-                    ui.label(format!("Remove {filename} from CTGP-7's Characters folder?"));
-                    ui.label(RichText::new("This does not affect game saves or LayeredFS mods.").weak());
-                    ui.horizontal(|ui| {
-                        if ui.button(RichText::new("Remove pack").color(Color32::LIGHT_RED)).clicked() {
-                            confirmed = true;
-                        }
-                        if ui.button("Keep pack").clicked() {
-                            cancelled = true;
-                        }
-                    });
-                });
-            if confirmed {
-                actions.push(Action::RemoveCtgpChpack(filename));
-                self.removing_chpack = None;
-            } else if cancelled || !confirm_open {
-                self.removing_chpack = None;
-            }
+            if confirmed { actions.push(Action::RemoveManagedMod(remove_id, folder)); self.removing_mod = None; }
+            else if cancelled || !confirm_open { self.removing_mod = None; }
         }
         actions
     }
@@ -1289,7 +943,7 @@ impl Menus {
                 ui.checkbox(&mut settings.mods_enabled, "Enable game mods")
                     .on_hover_text("Apply code patches and RomFS replacements from the game's mods folder.");
                 ui.checkbox(&mut settings.plugins_3gx_enabled, "Enable 3GX plugins")
-                    .on_hover_text("Load Luma/Citra 3GX plugins such as CTGP-7. Turn off to test Mario Kart 7 without plugins.");
+                    .on_hover_text("Load Luma/Citra 3GX plugins such as CTGP-7. Turn off to test Chibi-Robo! Zip Lash without plugins.");
                 ui.add_enabled_ui(settings.hardware_rasterizer, |ui| {
                     resolution(ui, &mut settings.resolution);
                     texture_packs(ui, &mut settings.texture_packs);
@@ -1311,7 +965,7 @@ impl Menus {
                 ui.label(
                     RichText::new("F9 switches them while playing, F10 between the top and the bottom screen alone.").weak(),
                 );
-                ui.label(RichText::new("The presenter changes the next time Mario Kart 7 Recomp starts, the 3D with the next game.").weak());
+                ui.label(RichText::new("The presenter changes the next time Chibi-Robo! Zip Lash Recompiled starts, the 3D with the next game.").weak());
 
                 ui.separator();
                 ui.heading("Emulation");
@@ -1344,29 +998,6 @@ impl Menus {
                 .on_hover_text("What the console's microphone hears. The computer's microphone is open only while a game listens, which some do all the time, Super Mario 3D Land among them. Holding M blows into it either way, for games that ask you to.");
                 code(ui, &mut settings.recompiled);
                 ui.label(RichText::new("It changes with the next game started, or Reset.").weak());
-
-                ui.separator();
-                ui.heading("Online");
-                egui::ComboBox::from_label("Network provider")
-                    .selected_text(match settings.network_provider {
-                        zakuro_core::NetworkProvider::Off => "Off",
-                        zakuro_core::NetworkProvider::Pretendo => "Pretendo (experimental routing)",
-                    })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut settings.network_provider, zakuro_core::NetworkProvider::Off, "Off");
-                        ui.selectable_value(&mut settings.network_provider, zakuro_core::NetworkProvider::Pretendo, "Pretendo (experimental routing)");
-                    });
-                ui.label(
-                    RichText::new("Pretendo mode enables guest DNS/HTTP and peer UDP routing. A complete NAND import is required, and its PID/password must belong to an existing Pretendo NEX account with a valid UID-HMAC. UID-HMAC repair only fixes an existing account; it cannot create one. The NASC and NEX steps are still experimental, and online races are not yet validated.")
-                        .weak()
-                        .small(),
-                );
-                ui.checkbox(&mut settings.auto_repair_uidhmac, "Repair Pretendo UID-HMAC automatically");
-                ui.label(
-                    RichText::new("Opt-in: sends the imported Friends account PrincipalID and 16-character NEX password to api.pretendo.cc over HTTPS. Pretendo must already have that PID/password account; this endpoint only regenerates its UID-HMAC. The original account record is backed up first.")
-                        .weak()
-                        .small(),
-                );
 
                 ui.separator();
                 ui.heading("Sound");
@@ -1626,7 +1257,7 @@ impl Menus {
             .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
             .show(ctx, |ui| {
                 ui.label(format!(
-                    "Recompiling needs a C compiler, and Mario Kart 7 Recomp didn't find one on this computer. It can download Zig, a compiler that needs no installing, into its own folder{size}."
+                    "Recompiling needs a C compiler, and Chibi-Robo! Zip Lash Recompiled didn't find one on this computer. It can download Zig, a compiler that needs no installing, into its own folder{size}."
                 ));
                 ui.horizontal(|ui| {
                     if ui.button("Download it and recompile").clicked() {
@@ -1646,7 +1277,7 @@ impl Menus {
         // a line of recompiles that all fail makes it long, and it scrolls
         // to keep the OK that closes it on the screen
         let room = (ctx.content_rect().height() - 120.0).max(60.0);
-        egui::Window::new("Mario Kart 7 Recomp")
+        egui::Window::new("Chibi-Robo! Zip Lash Recompiled")
             .id(egui::Id::new("message"))
             .collapsible(false)
             .resizable(false)
