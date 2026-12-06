@@ -21,12 +21,12 @@ use crate::{GuestMemory, Pacing, System, HISTORY_LENGTH};
 
 const MAGIC: &[u8; 8] = b"ZAKUROST";
 /// what a state holds changes from one version to the next.
-const VERSION: &str = "1.2";
+const VERSION: &str = "1.3";
 
 /// Save-state compatibility is independent of the application binary version.
-/// Version 1.2 keeps the serialized layout from 1.1 unchanged.
+/// Version 1.3 keeps the serialized layout from 1.2 unchanged.
 fn supports_state_version(saved: &str, current: &str) -> bool {
-    saved == current || matches!((saved, current), ("1.0.0" | "1.0.1" | "1.1", "1.2"))
+    saved == current || matches!((saved, current), ("1.0.0" | "1.0.1" | "1.1" | "1.2", "1.3"))
 }
 
 /// everything but memory, as it is written.
@@ -365,11 +365,11 @@ mod version_tests {
     use super::supports_state_version;
 
     #[test]
-    fn one_point_two_accepts_compatible_older_states() {
-        assert!(supports_state_version("1.0.0", "1.2"));
-        assert!(supports_state_version("1.0.1", "1.2"));
-        assert!(supports_state_version("1.1", "1.2"));
-        assert!(!supports_state_version("1.0.2", "1.2"));
-        assert!(!supports_state_version("1.0.0", "1.3"));
+    fn one_point_three_accepts_compatible_older_states() {
+        assert!(supports_state_version("1.0.0", "1.3"));
+        assert!(supports_state_version("1.0.1", "1.3"));
+        assert!(supports_state_version("1.1", "1.3"));
+        assert!(supports_state_version("1.2", "1.3"));
+        assert!(!supports_state_version("1.0.2", "1.3"));
     }
 }
