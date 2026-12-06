@@ -1489,10 +1489,14 @@ impl System {
         };
 
         format!(
-            "LCD={} GPU={} scale={} recompiled={} FB top={:08X}/{:03X}/{} right={:08X}, {}; bottom={:08X}/{:03X}/{} right={:08X}, {}",
+            "LCD={} GPU={} scale={} vertex_gpu={:?} draws={} transfers={} fills={} recompiled={} FB top={:08X}/{:03X}/{} right={:08X}, {}; bottom={:08X}/{:03X}/{} right={:08X}, {}",
             if self.lcd_force_black { "black" } else { "on" },
             self.gpu.draws_on_gpu(),
             self.gpu.scale(),
+            self.gpu.vertex_shading_on_gpu(),
+            self.gpu.draw_calls,
+            self.gpu.transfers,
+            self.gpu.fills,
             self.recompiled.is_some(),
             top_config.address_left(),
             top_config.format,
